@@ -3,6 +3,6 @@
 // 공개 키는 화면 코드에 들어가도 되는 키예요(권한은 docs/명예의전당_supabase.sql의 규칙으로 막음). service_role·secret 키는 절대 넣지 마세요.
 // 둘 중 하나라도 비어 있으면 이 브라우저(localStorage)에만 저장합니다.
 export const HALL_DB = {
-  url: 'https://ryrxyfpvpavflaggqwwm.supabase.co',
-  key: 'sb_publishable_qupLRhSDLOjQnwsIaM36zA_GnpVC8Lh',
+  url: 'https://hbpwdauzwqbpgfehiocg.supabase.co',
+  key: 'sb_publishable_ShVvdR5IfjdrgreencHgvQ_N8znKBbt', 
 };
