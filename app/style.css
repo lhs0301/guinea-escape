@@ -1,0 +1,166 @@
+/* 게임 페이지 배치. 공통 UI 부품(창·버튼·대화창·팝업·상단 표시)은 app/ui.css, 값은 app/game-theme.js. */
+:root{color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:#05070a;color:#fff0d2;overflow:hidden;font-family:"Malgun Gothic",system-ui,sans-serif}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+/* 16:9 무대: 창 안에 들어가는 가장 큰 크기. --u = 960×540 기준 1px의 실제 크기 */
+.app{width:100vw;height:100dvh;display:flex;align-items:center;justify-content:center}
+.stage{--u:calc(min(100vw,100dvh*16/9)/960);position:relative;width:calc(var(--u)*960);height:calc(var(--u)*540);background:var(--void,#080a0d);isolation:isolate;overflow:hidden}
+#canvas-root{position:absolute;inset:0}#canvas-root canvas{display:block!important;width:100%!important;height:100%!important;image-rendering:pixelated}
+#stage[data-screen="story"] #canvas-root canvas{image-rendering:auto}
+/* 대사 장면 그림(story/looks.js): 배경 1920×1080 → 960, 캐릭터 720×720 → (36,60) 360×360, 소품은 --x·--y·--w·--h(960 기준) */
+.closeup{position:absolute;inset:0;z-index:1;pointer-events:none;image-rendering:auto;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
+.closeup.shown{opacity:1;visibility:visible;transition:opacity .2s ease} /* 방 화면 ↔ 일러스트 대화: 0.2초 겹쳐 바뀜(main.js showScene) */
+.fade{position:absolute;inset:0;z-index:3;pointer-events:none;background:#000;opacity:0}
+.fade.cover{opacity:1;transition:opacity var(--fade-out,.25s) ease-in} /* 장면을 떠날 때 어두워짐(main.js leaveWithFade) */
+.fade.play{animation:fade-from-black var(--fade-in,.35s) ease-out} /* 새 장면이 검은 화면에서 밝아짐(main.js fadeOnSceneChange) */
+@keyframes fade-from-black{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion: reduce){.fade.play{animation:none}.fade.cover{transition:none}.closeup,.closeup.shown{transition:none}}
+.closeup img{position:absolute;display:block}
+.closeup .cu-bg{inset:0;width:100%;height:100%;object-fit:cover}
+.closeup .cu-prop{left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y));width:calc(var(--u)*var(--w));height:calc(var(--u)*var(--h))}
+.closeup .cu-portrait{left:calc(var(--u)*var(--portrait-x));top:calc(var(--u)*var(--portrait-y));width:calc(var(--u)*var(--portrait-w));height:calc(var(--u)*var(--portrait-h))}
+.closeup.pixel .cu-bg,.closeup .pixel,.closeup .phone-frame{image-rendering:pixelated}
+/* 휴대폰 화면(phone-frame 288×384, 자리 (648,120), 안쪽 화면 (19,36) 250×317). 휴대폰이 뜨면 대화창은 왼쪽 600px만 씀 */
+.closeup .phone{position:absolute;left:calc(var(--u)*648);top:calc(var(--u)*120);width:calc(var(--u)*288);height:calc(var(--u)*384)}
+.closeup .phone-frame{inset:0;width:100%;height:100%}
+.phone-screen{position:absolute;left:calc(var(--u)*19);top:calc(var(--u)*36);width:calc(var(--u)*250);height:calc(var(--u)*317);background:var(--paper);color:var(--ink);
+  padding:calc(var(--u)*16);display:flex;flex-direction:column;gap:calc(var(--u)*6);font-family:var(--font);overflow:hidden}
+.phone-screen p{margin:0}
+.phone-screen .app-name{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);border-bottom:calc(var(--u)*2) solid var(--paperShade);padding-bottom:calc(var(--u)*6);margin-bottom:calc(var(--u)*6)}
+.phone-screen .label{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+.phone-screen .money{font-size:calc(var(--u)*var(--t-title));font-weight:700}
+.phone-screen .money.small{font-size:calc(var(--u)*var(--t-talk));color:var(--danger)}
+.phone-screen .from{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+.phone-screen .bubble{background:var(--paperShade);padding:calc(var(--u)*10);font-size:calc(var(--u)*var(--t-body));line-height:1.5}
+.closeup .phone-screen .post{position:static;width:100%;height:auto;image-rendering:pixelated}
+.phone-screen .caption{font-size:calc(var(--u)*var(--t-small));line-height:1.45;margin:calc(var(--u)*6) 0;word-break:keep-all}
+.phone-screen .likes{font-size:calc(var(--u)*var(--t-small));color:var(--danger)}
+.stage[data-phone] .talk-box{width:calc(var(--u)*600)}
+.stage[data-phone] .talk-box .next{top:calc(var(--u)*10);bottom:auto} /* 좁은 대화창에서 두 줄 대사가 쪽 표시와 겹치지 않게 위로 */
+.overlay{position:absolute;inset:0;z-index:2}
+.overlay:empty{pointer-events:none}
+.dim-back{position:absolute;inset:0;background:var(--void);opacity:.55}
+/* 오른쪽 아래 띠: 도움말 · 효과음 켜기/끄기(M 키와 같음) */
+.corner-tools{position:absolute;z-index:5;right:calc(var(--u)*4);bottom:calc(var(--u)*2);display:flex;gap:calc(var(--u)*4)}
+.corner-tool{height:calc(var(--u)*20);padding:0 calc(var(--u)*8);opacity:.7;
+  font-size:calc(var(--u)*13);font-family:var(--font);color:var(--light);background:var(--night);border:1px solid var(--nightLine)}
+.corner-tool:hover,.corner-tool:focus-visible{opacity:1}.sound-toggle[data-muted="true"]{color:var(--text);text-decoration:line-through}
+/* 도움말: 처음 조작 안내 화면(기니의 방) 캡처를 70%로 줄여 가운데에. Space·Enter·Esc·클릭으로 닫힘, 떠 있는 동안 게임은 멈춤 */
+.help-layer{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:rgba(8,10,13,.72);cursor:pointer}
+.help-layer[hidden]{display:none}
+.help-card{margin:0;display:grid;justify-items:center;gap:calc(var(--u)*12)}
+.help-card img{display:block;width:calc(var(--u)*672);height:calc(var(--u)*378);border:calc(var(--u)*3) solid var(--outline);box-shadow:0 0 0 calc(var(--u)*3) var(--gold,#e8bc6c),0 calc(var(--u)*8) 0 calc(var(--u)*3) rgba(0,0,0,.45)}
+.help-card figcaption{font-family:var(--font);font-size:calc(var(--u)*15);color:#fff3d6}
+.help-card kbd{display:inline-block;margin-right:calc(var(--u)*4);padding:0 calc(var(--u)*8);font:inherit;color:#1d1a1c;background:#fffaf0;border:calc(var(--u)*2) solid #1d1a1c;border-bottom-width:calc(var(--u)*4)}
+#home-button{z-index:4;font-size:calc(var(--u)*11)}#talk{z-index:2} /* 처음으로: 버튼을 66×34로 줄인 만큼 글자도 15 → 11 */
+/* 알림 카드(전시 안내·'처음으로' 확인)가 떠 있을 때: 이동 장면의 대화창(#talk)보다 위에 */
+.stage[data-notice] .overlay{z-index:3}
+/* 터치 기기용 방향·말하기 버튼(마우스가 있는 기기에서는 숨김) */
+.touch-controls{position:absolute;z-index:4;bottom:calc(var(--u)*12);right:calc(var(--u)*24);display:grid;grid-template-columns:repeat(3,auto);gap:calc(var(--u)*6)}
+.touch-controls button{height:max(40px,calc(var(--u)*48));width:max(40px,calc(var(--u)*48));background:var(--night);color:var(--light);border:calc(var(--u)*var(--bd)) solid var(--nightLine);
+  font-size:max(16px,calc(var(--u)*var(--t-body)));touch-action:none;user-select:none}
+.touch-controls button:active{background:#27364c}
+.touch-controls [data-direction="up"]{grid-column:2}.touch-controls [data-direction="left"]{grid-column:1;grid-row:2}
+.touch-controls [data-direction="down"]{grid-column:2;grid-row:2}.touch-controls [data-direction="right"]{grid-column:3;grid-row:2}
+.touch-controls [data-direction="act"]{display:none;grid-column:1/4;width:auto}.touch-controls[data-game="room"] [data-direction="act"],.touch-controls[data-game="press"] [data-direction="act"],.touch-controls[data-game="hall"] [data-direction="act"]{display:block}
+@media(hover:hover) and (pointer:fine){.touch-controls{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* 홈 타이틀: 배경은 그대로 두고 오른쪽 패널의 정보 위계를 정돈합니다. */
+.stage[data-screen="home"] .overlay{pointer-events:none}
+.stage[data-screen="home"] .home-title,.stage[data-screen="home"] .home-pet,.stage[data-screen="home"] .home-board,.stage[data-screen="home"] #board-detail>*{pointer-events:auto}
+.home-pet{position:absolute;left:calc(var(--u)*var(--pet-x));top:calc(var(--u)*var(--pet-y));width:calc(var(--u)*var(--pet-w));height:calc(var(--u)*var(--pet-h));padding:0;border:0;background:transparent;touch-action:none;user-select:none}
+.home-pet,.home-pet:focus,.home-pet:focus-visible{outline:none;box-shadow:none}
+.home-pet{z-index:1} /* 판과 겹쳐도 기니를 누를 수 있게 */
+/* 홈 기니 캔버스(12/15): 오버레이(판·로고) 위, 페이드·처음으로 버튼 아래. 홈이 아니거나 판 상세 카드가 열리면 숨김/뒤로 */
+.home-pet-layer{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:2;pointer-events:none;image-rendering:pixelated}
+.stage:not([data-screen="home"]) .home-pet-layer{display:none}
+.stage[data-board-detail="1"] .home-pet-layer{z-index:1}
+/* 홈·이름 판(12/15): 안내·결과 카드(.brief-card)와 같은 나무 리본 제목 + 종이 몸통 + 검은 외곽선. 글자 크기는 5단계(15·18·21·30·48)만 */
+.home-title.brief-card{transform:none;height:auto;padding:0;display:block}
+/* 홈(12/15): 카드 없이 로고 + 시작하기 + 안내. 로고는 assets/ui/title-logo.png(182×110 픽셀)를 2배(364×220)로, 가운데 x=740(예전 카드 자리) */
+.home-title.home-logo{left:calc(var(--u)*558);top:calc(var(--u)*196);width:calc(var(--u)*364);height:auto;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.home-logo h1{margin:0;line-height:0}
+.home-logo h1 img{display:block;width:calc(var(--u)*364);height:calc(var(--u)*220);image-rendering:pixelated}
+.home-title.home-logo .btn{width:auto;min-width:calc(var(--u)*160);margin-top:calc(var(--u)*16)}
+.home-logo .press-start{margin:calc(var(--u)*12) 0 0;font-size:calc(var(--u)*var(--t-small));line-height:1.5;color:var(--paper);
+  text-shadow:calc(var(--u)*1) 0 0 var(--outline),calc(var(--u)*-1) 0 0 var(--outline),0 calc(var(--u)*1) 0 var(--outline),0 calc(var(--u)*-1) 0 var(--outline),calc(var(--u)*2) calc(var(--u)*2) 0 var(--outline);
+  animation:brief-blink 1s steps(1) infinite}
+
+.home-title.name-panel{left:calc(var(--u)*436);top:calc(var(--u)*104);width:calc(var(--u)*500)}
+.home-title.name-panel .brief-ribbon h1.name-title{margin:calc(var(--u)*2) 0 0;font-size:calc(var(--u)*var(--t-title));line-height:1.2;white-space:nowrap;color:var(--paper)}
+.name-panel .brief-body{display:flex;flex-direction:column;gap:calc(var(--u)*16)}
+.name-panel .name-row{display:flex;gap:calc(var(--u)*8)}
+.name-panel input{flex:1;min-width:0;width:100%;height:calc(var(--u)*48);box-sizing:border-box;padding:0 calc(var(--u)*12);
+  background:#fffaf0;color:var(--ink);border:calc(var(--u)*3) solid var(--outline);border-radius:0;box-shadow:inset 0 calc(var(--u)*3) 0 var(--paperShade);
+  font:700 calc(var(--u)*var(--t-body))/1 var(--font);outline:none}
+.name-panel input:focus{box-shadow:inset 0 calc(var(--u)*3) 0 var(--paperShade),0 0 0 calc(var(--u)*3) var(--gold)}
+.name-panel input::placeholder{color:var(--inkSoft)}
+.name-panel .name-dice{flex:none;height:calc(var(--u)*48);padding:0 calc(var(--u)*14);background:#fffaf0;color:var(--ink);
+  border:calc(var(--u)*3) solid var(--outline);border-radius:0;box-shadow:inset 0 calc(var(--u)*-4) 0 var(--paperShade),0 calc(var(--u)*3) 0 var(--outline);
+  font:700 calc(var(--u)*var(--t-small))/1 var(--font);cursor:pointer}
+.name-panel .name-dice:hover,.name-panel .name-dice:focus-visible{background:var(--gold);outline:none}
+.name-panel .brief-start .btn{flex:1}
+
+/* 안내 팝업(미션 카드): 픽셀 게임 창처럼 두꺼운 외곽선 + 나무 리본 제목 + 키캡 + 규칙 칩. 뒤에는 UI 없는 실제 게임 장면(main.js syncPreview) */
+.dim-back.light{opacity:.3}
+.brief-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--u)*560);box-sizing:border-box;background:var(--paper);color:var(--ink);
+  border:calc(var(--u)*3) solid var(--outline);box-shadow:inset 0 0 0 calc(var(--u)*3) var(--frame),inset 0 0 0 calc(var(--u)*6) var(--paper),inset 0 0 0 calc(var(--u)*8) var(--paperShade),calc(var(--u)*6) calc(var(--u)*6) 0 rgba(8,10,13,.55)}
+.brief-ribbon{position:relative;margin:calc(var(--u)*-3) calc(var(--u)*-3) 0;padding:calc(var(--u)*10) calc(var(--u)*24) calc(var(--u)*12);background:var(--wood);border:calc(var(--u)*3) solid var(--outline);box-shadow:inset 0 calc(var(--u)*-4) 0 var(--woodDark),inset 0 calc(var(--u)*3) 0 rgba(255,240,210,.18);text-align:center}
+.brief-ribbon::before,.brief-ribbon::after{content:'';position:absolute;top:calc(var(--u)*12);width:calc(var(--u)*12);height:calc(var(--u)*12);background:var(--gold);box-shadow:0 0 0 calc(var(--u)*3) var(--outline)}
+.brief-ribbon::before{left:calc(var(--u)*18)}.brief-ribbon::after{right:calc(var(--u)*18)}
+.brief-ribbon .chapter{display:block;font-size:calc(var(--u)*var(--t-small));color:var(--gold);letter-spacing:.12em}
+.brief-ribbon h1{margin:calc(var(--u)*2) 0 0;font-size:calc(var(--u)*var(--t-title));color:var(--paper);text-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 var(--woodDark);line-height:1.2}
+.brief-body{padding:calc(var(--u)*18) calc(var(--u)*30) calc(var(--u)*22)}
+.brief-goal{display:flex;align-items:center;gap:calc(var(--u)*12);margin:0 0 calc(var(--u)*14);font-size:calc(var(--u)*var(--t-talk));font-weight:700}
+.brief-goal .bang{flex:none;display:grid;place-items:center;width:calc(var(--u)*30);height:calc(var(--u)*30);background:#ffd23f;color:var(--outline);border:calc(var(--u)*3) solid var(--outline);box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #e0a526,inset calc(var(--u)*3) calc(var(--u)*3) 0 #fff3a8;font-size:calc(var(--u)*20);font-weight:700;animation:brief-bob .9s steps(2) infinite}
+.brief-keys{display:flex;align-items:center;gap:calc(var(--u)*8);margin:0 0 calc(var(--u)*14);padding:calc(var(--u)*10) calc(var(--u)*12);background:var(--paperShade)}
+.brief-keys .label,.brief-keys .keys-note{white-space:nowrap;font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft)}
+.brief-keys .label{white-space:nowrap;margin-right:calc(var(--u)*6);font-weight:700;color:var(--ink)}.brief-keys .keys-note{margin-left:calc(var(--u)*6)}
+.brief-keys kbd{display:inline-grid;place-items:center;min-width:calc(var(--u)*30);height:calc(var(--u)*30);padding:0 calc(var(--u)*6);box-sizing:border-box;background:#fffaf0;color:var(--ink);
+  border:calc(var(--u)*2) solid var(--outline);box-shadow:inset 0 calc(var(--u)*-4) 0 var(--paperShade),0 calc(var(--u)*3) 0 var(--outline);font-family:inherit;font-size:calc(var(--u)*var(--t-body));font-weight:700}
+.brief-rules{list-style:none;margin:0 0 calc(var(--u)*18);padding:0;display:grid;gap:calc(var(--u)*8)}
+.brief-rules li{display:flex;align-items:center;gap:calc(var(--u)*10);font-size:calc(var(--u)*var(--t-small));line-height:1.3}
+.brief-rules .chip{flex:none;min-width:calc(var(--u)*64);padding:calc(var(--u)*4) calc(var(--u)*6);box-sizing:border-box;text-align:center;background:var(--night);color:var(--light);font-weight:700;box-shadow:0 calc(var(--u)*2) 0 var(--outline)}
+.brief-rules .chip.good{background:#4d7a3a;color:#eaf6d8}.brief-rules .chip.info{background:#3f6fb0;color:#e6efff}.brief-rules .chip.bad{background:#9b3b38;color:#ffe3dc}.brief-rules .chip.warn{background:#e0a526;color:var(--outline)}
+.brief-start{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*16)}
+.result-card .brief-start .btn{min-width:calc(var(--u)*176)} /* 결과 카드 버튼: 같은 너비, 글자 가운데 */
+.brief-start .press{font-size:calc(var(--u)*var(--t-small));color:var(--inkSoft);animation:brief-blink 1s steps(1) infinite}
+@keyframes brief-blink{50%{opacity:0}}
+@keyframes brief-bob{50%{transform:translateY(calc(var(--u)*-3))}}
+@media (prefers-reduced-motion: reduce){.brief-goal .bang,.brief-start .press,.home-logo .press-start{animation:none}}
+/* 결과 카드: 안내 카드와 같은 틀, 실패는 빨간 리본·×, 성공은 초록 ✓ */
+.result-card.lose .brief-ribbon{background:#8a3a37;box-shadow:inset 0 calc(var(--u)*-4) 0 #5e2523,inset 0 calc(var(--u)*3) 0 rgba(255,240,210,.18)}
+.result-card.lose .brief-ribbon h1{text-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 #5e2523}
+.result-card.win .brief-goal .bang{background:#9acb73;box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #5f9446,inset calc(var(--u)*3) calc(var(--u)*3) 0 #d6f0bd}
+.result-card.lose .brief-goal .bang{background:#e0736d;color:#fff3e8;box-shadow:inset calc(var(--u)*-3) calc(var(--u)*-3) 0 #a8423d,inset calc(var(--u)*3) calc(var(--u)*3) 0 #f6b3ad}
+.result-card .brief-goal .bang svg{display:block;fill:currentColor} /* ✓ × 픽셀 그림(main.js MARK) */
+.result-card .brief-goal{font-size:calc(var(--u)*var(--t-body))}
+/* 기자회견 타이핑 입력창(games/press/game.js): 기니 말풍선 위에 투명하게 놓임. 글자는 캔버스가 그림 */
+.press-type{position:absolute;z-index:2;left:calc(var(--u)*240);top:calc(var(--u)*140);width:calc(var(--u)*480);height:calc(var(--u)*80);opacity:0;border:0;padding:0;font-size:16px;caret-color:transparent;background:transparent;color:transparent}
+
+/* 음식 게임 안내만: 기존 main 카드의 간결한 픽셀 스타일에 맞춤 */
+.stage[data-step="seed"] .brief-keys{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  gap:calc(var(--u)*7);padding:calc(var(--u)*10) calc(var(--u)*12);
+  margin-bottom:calc(var(--u)*12);background:var(--paperShade);
+  border:0;
+}
+.stage[data-step="seed"] .brief-keys .label{
+  font-size:calc(var(--u)*var(--t-small));font-weight:700;
+  color:var(--ink);margin-right:calc(var(--u)*7);
+}
+.stage[data-step="seed"] .brief-keys kbd{
+  min-width:calc(var(--u)*32);height:calc(var(--u)*32);
+  font-size:calc(var(--u)*var(--t-body));
+  background:#fffaf0;border-color:var(--outline);
+}
+.stage[data-step="seed"] .brief-keys .keys-note{
+  flex:0 0 100%;margin:calc(var(--u)*3) 0 0;
+  text-align:center;white-space:normal;
+  color:var(--ink);font-size:calc(var(--u)*var(--t-small));font-weight:700;
+  line-height:1.4;
+}
+.stage[data-step="seed"] .brief-rules{gap:calc(var(--u)*8)}
+.stage[data-step="seed"] .brief-rules li{line-height:1.4}
